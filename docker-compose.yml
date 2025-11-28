@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  # MongoDB Database
+  mongodb:
+    image: mongo:6.0
+    container_name: mean_mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: dd_db
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - mean-network
+
+  # Backend API (Node.js/Express)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mean_backend
+    restart: unless-stopped
+    environment:
+      - PORT=8080
+      - MONGODB_URL=mongodb://mongodb:27017/dd_db
+    expose:
+      - "8080"
+    depends_on:
+      - mongodb
+    networks:
+      - mean-network
+
+  # Frontend (Angular)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: mean_frontend
+    restart: unless-stopped
+    expose:
+      - "4200"
+    depends_on:
+      - backend
+    networks:
+      - mean-network
+
+  # Nginx Reverse Proxy
+  nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    container_name: mean_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - mean-network
+
+networks:
+  mean-network:
+    driver: bridge
+
+volumes:
+  mongodb_data:
+    driver: local
